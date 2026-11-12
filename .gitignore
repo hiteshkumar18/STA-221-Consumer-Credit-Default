@@ -1,0 +1,6 @@
+data/
+*.parquet
+*.npy
+*.joblib
+__pycache__/
+.DS_Store
