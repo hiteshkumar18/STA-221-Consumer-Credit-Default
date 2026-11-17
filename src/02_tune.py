@@ -18,14 +18,38 @@ from features import ART, SEED, Y, linear_preprocessor, load, tree_preprocessor
 
 fam = sys.argv[1]
 protected = "--no-protected" not in sys.argv
-tag = fam + ("" if protected else "_noprot")
+# --v2 runs the revised search spaces below and saves under *_v2 names,
+# leaving the original v1 results untouched.
+V2 = "--v2" in sys.argv
+tag = fam + ("" if protected else "_noprot") + ("_v2" if V2 else "")
 tr, te, feats = load(protected=protected)
 X, y = tr[feats], tr[Y].values
 skf = StratifiedKFold(5, shuffle=True, random_state=SEED)
 folds = list(skf.split(X, y))
 
 
+def grid_v2():
+    # Centred on the v1 winners, and extended where a v1 winner sat on the edge of its grid.
+    if fam == "ridge":  # v1 best C=0.01: finer steps around it
+        return [dict(C=c) for c in [0.003, 0.01, 0.03, 0.1]]
+    if fam == "lasso":  # v1 best C=0.1 was the largest value tried
+        return [dict(C=c) for c in [0.05, 0.1, 0.2, 0.5]]
+    if fam == "enet":  # v1 fixed l1_ratio=0.5; now vary it too
+        return [dict(C=c, l1_ratio=r) for c in [0.1, 0.3] for r in [0.2, 0.8]]
+    if fam == "rf":  # v1 best min_samples_leaf=20 was the smallest tried; more trees
+        return [dict(n_estimators=500, min_samples_leaf=l, max_features=f)
+                for l in [5, 10, 20] for f in ["sqrt", 0.1]]
+    if fam == "xgb":  # half the learning rate, more draws, space around v1 best
+        space = dict(max_depth=[3, 4, 5], min_child_weight=[5, 10, 20],
+                     subsample=[0.8, 0.9, 1.0], colsample_bytree=[0.5, 0.7],
+                     reg_lambda=[5, 10, 20], gamma=[0.5, 1, 2])
+        return [dict(p, learning_rate=0.05)
+                for p in ParameterSampler(space, n_iter=10, random_state=SEED)]
+
+
 def grid():
+    if V2:
+        return grid_v2()
     if fam == "ridge":
         return [dict(C=c) for c in [0.001, 0.01, 0.1, 1.0]]
     if fam == "lasso":
@@ -52,14 +76,16 @@ def make(params):
                                  max_iter=100, tol=3e-3)
         pre = linear_preprocessor
     elif fam == "rf":
-        est = RandomForestClassifier(n_estimators=300, max_samples=0.5, n_jobs=2,
-                                     random_state=SEED, **params)
+        est = RandomForestClassifier(max_samples=0.5, n_jobs=2, random_state=SEED,
+                                     **{"n_estimators": 300, **params})
         pre = tree_preprocessor
     elif fam == "xgb":
-        est = XGBClassifier(n_estimators=params.get("n_estimators", 1500), learning_rate=0.1,
-                            tree_method="hist", n_jobs=2, random_state=SEED,
-                            eval_metric="auc", early_stopping_rounds=None if "n_estimators" in params else 50,
-                            **{k: v for k, v in params.items() if k != "n_estimators"})
+        lr = params.get("learning_rate", 0.1)
+        est = XGBClassifier(n_estimators=params.get("n_estimators", 1500 if lr >= 0.1 else 3000),
+                            learning_rate=lr, tree_method="hist", n_jobs=2, random_state=SEED,
+                            eval_metric="auc",
+                            early_stopping_rounds=None if "n_estimators" in params else (50 if lr >= 0.1 else 100),
+                            **{k: v for k, v in params.items() if k not in ("n_estimators", "learning_rate")})
         pre = tree_preprocessor
     return Pipeline([("pre", pre(tr, feats)), ("m", est)])
 
