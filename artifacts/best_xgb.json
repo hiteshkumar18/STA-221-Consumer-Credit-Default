@@ -1,0 +1,41 @@
+{
+  "family": "xgb",
+  "best_params": {
+    "subsample": 0.9,
+    "reg_lambda": 10,
+    "min_child_weight": 10,
+    "max_depth": 4,
+    "gamma": 1,
+    "colsample_bytree": 0.7,
+    "n_estimators": 499
+  },
+  "cv": {
+    "params": {
+      "subsample": 0.9,
+      "reg_lambda": 10,
+      "min_child_weight": 10,
+      "max_depth": 4,
+      "gamma": 1,
+      "colsample_bytree": 0.7
+    },
+    "secs": 597.0,
+    "auc_mean": 0.7751861150942355,
+    "prauc_mean": 0.2639255210065809,
+    "brier_mean": 0.06678173094987869,
+    "auc_sd": 0.005918895457017568,
+    "prauc_sd": 0.005738330857954854,
+    "brier_sd": 0.0002975975147431515,
+    "best_iters": [
+      509,
+      599,
+      591,
+      422,
+      378
+    ]
+  },
+  "test": {
+    "auc": 0.7680871162074951,
+    "prauc": 0.2572303951057283,
+    "brier": 0.06728664040565491
+  }
+}
