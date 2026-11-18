@@ -1,0 +1,25 @@
+{
+  "family": "rf",
+  "best_params": {
+    "min_samples_leaf": 20,
+    "max_features": "sqrt"
+  },
+  "cv": {
+    "params": {
+      "min_samples_leaf": 20,
+      "max_features": "sqrt"
+    },
+    "secs": 304.5,
+    "auc_mean": 0.7554835238475469,
+    "prauc_mean": 0.24117493092598843,
+    "brier_mean": 0.06868791384614004,
+    "auc_sd": 0.007116480302825633,
+    "prauc_sd": 0.006018901657537156,
+    "brier_sd": 0.00021818696756750232
+  },
+  "test": {
+    "auc": 0.7484433626965958,
+    "prauc": 0.23152196609393605,
+    "brier": 0.06900445939164551
+  }
+}
