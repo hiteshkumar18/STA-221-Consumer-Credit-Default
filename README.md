@@ -4,7 +4,9 @@ Data: Kaggle "Home Credit Default Risk" — `application_train.csv` and `bureau.
 (https://www.kaggle.com/c/home-credit-default-risk/data). Put both in a `data/` folder
 at the top of the repository.
 
-Requirements: Python 3.10+, pandas, pyarrow, scikit-learn (≥1.4), xgboost, shap, imbalanced-learn, matplotlib, joblib.
+Requirements: Python 3.10+ and the packages in `requirements.txt`
+(`pip install -r requirements.txt`). scikit-learn must be 1.8 or newer: the lasso and
+elastic-net models set their penalty with `l1_ratio` only, which older versions ignore.
 
 Run in order:
 
