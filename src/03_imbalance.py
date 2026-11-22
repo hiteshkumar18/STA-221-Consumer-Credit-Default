@@ -37,7 +37,7 @@ for model in [m for m in ["ridge", "xgb"] if m in ONLY]:
     for strat in ["none", "class_weight", "smote"]:
         t0, fm = time.time(), []
         for tri, vai in folds:
-            pre = (linear_preprocessor if (model == "ridge" or strat == "smote") else tree_preprocessor)(tr, feats)
+            pre = (linear_preprocessor if (model == "ridge" or strat == "smote") else tree_preprocessor)(X.iloc[tri], feats)
             Xtr = pre.fit_transform(X.iloc[tri]); Xva = pre.transform(X.iloc[vai]); ytr = y[tri]
             if strat == "smote":
                 Xtr, ytr = SMOTE(random_state=SEED, k_neighbors=5).fit_resample(Xtr, ytr)
@@ -58,10 +58,10 @@ tr2, te2, feats2 = load(protected=False)
 X2 = tr2[feats2]
 oof = np.zeros(len(y))
 for tri, vai in folds:
-    pre = tree_preprocessor(tr2, feats2)
+    pre = tree_preprocessor(X2.iloc[tri], feats2)
     m = xgb(False).fit(pre.fit_transform(X2.iloc[tri]), y[tri])
     oof[vai] = m.predict_proba(pre.transform(X2.iloc[vai]))[:, 1]
-pre = tree_preprocessor(tr2, feats2)
+pre = tree_preprocessor(X2, feats2)
 m = xgb(False).fit(pre.fit_transform(X2), y)
 pt = m.predict_proba(pre.transform(te2[feats2]))[:, 1]
 np.save(ART / "oof_xgb_noprot.npy", oof)

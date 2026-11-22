@@ -41,7 +41,9 @@ def grid():
         return list(ParameterSampler(space, n_iter=6, random_state=SEED))
 
 
-def make(params):
+def make(params, df):
+    # df: the rows the preprocessor is fitted on. Column choices made from data (which
+    # columns get log1p) must come from the same rows, never from a validation fold.
     if fam == "ridge":
         est, pre = LogisticRegression(C=params["C"], max_iter=3000), linear_preprocessor
     elif fam == "lasso":
@@ -61,7 +63,7 @@ def make(params):
                             eval_metric="auc", early_stopping_rounds=None if "n_estimators" in params else 50,
                             **{k: v for k, v in params.items() if k != "n_estimators"})
         pre = tree_preprocessor
-    return Pipeline([("pre", pre(tr, feats)), ("m", est)])
+    return Pipeline([("pre", pre(df, feats)), ("m", est)])
 
 
 def metrics(yt, p):
@@ -75,7 +77,7 @@ for params in grid():
     t0 = time.time()
     fold_m, oof, iters = [], np.zeros(len(y)), []
     for tri, vai in folds:
-        pipe = make(params)
+        pipe = make(params, X.iloc[tri])
         if fam == "xgb":
             pre = pipe.named_steps["pre"].fit(X.iloc[tri])
             Xtr, Xva = pre.transform(X.iloc[tri]), pre.transform(X.iloc[vai])
@@ -103,7 +105,7 @@ row, oof = best
 params = dict(row["params"])
 if fam == "xgb":
     params["n_estimators"] = int(np.mean(row["best_iters"]))
-final = make(params).fit(X, y)
+final = make(params, X).fit(X, y)
 p_test = final.predict_proba(te[feats])[:, 1]
 np.save(ART / f"oof_{tag}.npy", oof)
 np.save(ART / f"test_{tag}.npy", p_test)

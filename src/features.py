@@ -39,6 +39,8 @@ def skewed_nonneg(df, num):
 
 
 def linear_preprocessor(df, feats):
+    """Build the linear-model preprocessor. Which columns get log1p is decided from df, so pass
+    only the rows the pipeline will be fitted on (the training part of a fold)."""
     feats = [c for c in feats if c != "FLAG_OWN_CAR"]
     cat, num = split_types(df, feats)
     logc = skewed_nonneg(df, num)
