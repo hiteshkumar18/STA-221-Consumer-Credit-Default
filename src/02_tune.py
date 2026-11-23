@@ -51,7 +51,7 @@ def make(params, df):
         pre = linear_preprocessor
     elif fam == "enet":
         est = LogisticRegression(C=params["C"], l1_ratio=params["l1_ratio"], solver="saga",
-                                 max_iter=100, tol=3e-3)
+                                 max_iter=1000, tol=1e-3)
         pre = linear_preprocessor
     elif fam == "rf":
         est = RandomForestClassifier(n_estimators=300, max_samples=0.5, n_jobs=2,
@@ -75,7 +75,7 @@ results = []
 best = None
 for params in grid():
     t0 = time.time()
-    fold_m, oof, iters = [], np.zeros(len(y)), []
+    fold_m, oof, iters, solver_iters = [], np.zeros(len(y)), [], []
     for tri, vai in folds:
         pipe = make(params, X.iloc[tri])
         if fam == "xgb":
@@ -88,6 +88,8 @@ for params in grid():
         else:
             pipe.fit(X.iloc[tri], y[tri])
             p = pipe.predict_proba(X.iloc[vai])[:, 1]
+            if hasattr(pipe.named_steps["m"], "n_iter_"):
+                solver_iters.append(int(np.max(pipe.named_steps["m"].n_iter_)))
         oof[vai] = p
         fold_m.append(metrics(y[vai], p))
     row = dict(params=params, secs=round(time.time() - t0, 1),
@@ -95,6 +97,11 @@ for params in grid():
                **{f"{k}_sd": float(np.std([f[k] for f in fold_m], ddof=1)) for k in fold_m[0]})
     if iters:
         row["best_iters"] = iters
+    if solver_iters:
+        # A fold whose solver used all max_iter iterations did not converge.
+        max_iter = pipe.named_steps["m"].max_iter
+        row["solver_iters"] = solver_iters
+        row["converged"] = all(n < max_iter for n in solver_iters)
     results.append(row)
     print(json.dumps(row), flush=True)
     if best is None or row["auc_mean"] > best[0]["auc_mean"]:
