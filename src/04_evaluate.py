@@ -156,6 +156,11 @@ def confusion(y, p, t):
     return tp, fp, fn, tn
 
 
+def cost(y, p, t, ratio):
+    tp, fp, fn, tn = confusion(y, p, t)
+    return ratio * fn + fp
+
+
 def stats(y, p, t, ratio):
     tp, fp, fn, tn = confusion(y, p, t)
     return dict(threshold=float(t), precision=tp / max(tp + fp, 1), recall=tp / max(tp + fn, 1),
@@ -166,7 +171,7 @@ def stats(y, p, t, ratio):
 thr = {}
 grid_t = np.linspace(0.01, 0.6, 300)
 for ratio in [3, 5, 10]:
-    costs = [(ratio * confusion(y_tr, oof_cal, t)[2] + confusion(y_tr, oof_cal, t)[1]) for t in grid_t]
+    costs = [cost(y_tr, oof_cal, t, ratio) for t in grid_t]
     t_star = float(grid_t[int(np.argmin(costs))])
     thr[ratio] = dict(theory=1 / (1 + ratio), chosen_on_oof=t_star,
                       test_at_chosen=stats(y_te, te_cal, t_star, ratio),
@@ -213,14 +218,14 @@ def group_of(c):
     return "Other"
 
 
-xgb_pipe = joblib.load(ART / f"model_{best_tree}.joblib")
-names = list(xgb_pipe.named_steps["pre"].get_feature_names_out())
+tree_pipe = joblib.load(ART / f"model_{best_tree}.joblib")
+names = list(tree_pipe.named_steps["pre"].get_feature_names_out())
 samp = te.sample(5000, random_state=SEED)
-Xs = xgb_pipe.named_steps["pre"].transform(samp[feats])
+Xs = tree_pipe.named_steps["pre"].transform(samp[feats])
 if best_tree == "xgb":
-    sv = shap.TreeExplainer(xgb_pipe.named_steps["m"]).shap_values(Xs)
+    sv = shap.TreeExplainer(tree_pipe.named_steps["m"]).shap_values(Xs)
 else:
-    sv = shap.TreeExplainer(xgb_pipe.named_steps["m"]).shap_values(Xs)[..., 1]
+    sv = shap.TreeExplainer(tree_pipe.named_steps["m"]).shap_values(Xs)[..., 1]
 mean_abs = pd.Series(np.abs(sv).mean(0), index=names).sort_values(ascending=False)
 grp = mean_abs.groupby([group_of(c) for c in mean_abs.index]).sum().sort_values(ascending=False)
 out["shap_top15"] = mean_abs.head(15).round(4).to_dict()
@@ -232,7 +237,6 @@ abs_coef = coef.abs().sort_values(ascending=False)
 out["lr_top15"] = coef[abs_coef.index[:15]].round(4).to_dict()
 lr_grp = abs_coef.groupby([group_of(c) for c in abs_coef.index]).sum()
 out["lr_groups"] = (lr_grp / lr_grp.sum()).round(4).to_dict()
-shared = [c for c in mean_abs.index[:20] if c in abs_coef.index]
 out["top20_overlap"] = dict(shared=len(set(mean_abs.index[:20]) & set(abs_coef.index[:20])),
                             names=sorted(set(mean_abs.index[:20]) & set(abs_coef.index[:20])))
 
@@ -247,7 +251,7 @@ PRETTY = {"EXT_SOURCE_1": "External score 1", "EXT_SOURCE_2": "External score 2"
           "NAME_EDUCATION_TYPE_Higher education": "Education = higher",
           "YEARS_LAST_PHONE_CHANGE": "Years since phone change", "YEARS_REGISTRATION": "Years since registration",
           "BUR_ACTIVE_SHARE": "Share of bureau loans active", "BUR_ACTIVE_DEBT": "Bureau active debt",
-          "BUR_N_ACTIVE": "No. active bureau loans", "NAME_CONTRACT_TYPE_Revolving loans": "Revolving loan",
+          "BUR_N_ACTIVE": "No. active bureau loans", "NAME_CONTRACT_TYPE_Revolving loans": "Revolving loan (vs cash)",
           "FLAG_DOCUMENT_3": "Document 3 provided", "REGION_RATING_CLIENT_W_CITY": "Region rating (w/ city)",
           "DAYS_EMPLOYED": "Days employed", "BUR_YEARS_SINCE_FIRST": "Years since first bureau loan",
           "INCOME_PER_PERSON": "Income per person", "AMT_INCOME_TOTAL": "Income",
@@ -257,8 +261,7 @@ PRETTY = {"EXT_SOURCE_1": "External score 1", "EXT_SOURCE_2": "External score 2"
           "TOTALAREA_MODE": "Total area (building)", "DEF_30_CNT_SOCIAL_CIRCLE": "Social circle 30-day defaults",
           "BUR_N_CARDS": "No. bureau credit cards", "BUR_SUM_CARD_LIMIT": "Bureau card limit",
           "NAME_FAMILY_STATUS_Married": "Married", "BUR_SUM_CREDIT": "Bureau total credit",
-          "FLAG_OWN_REALTY_Y": "Owns real estate", "CODE_GENDER_M": "Sex = male",
-          "NAME_CONTRACT_TYPE_Revolving loans": "Revolving loan (vs cash)"}
+          "FLAG_OWN_REALTY_Y": "Owns real estate"}
 SPECIAL = {"missingindicator_OWN_CAR_AGE": "No car (car age missing)",
            "missingindicator_EXT_SOURCE_1": "External score 1 missing",
            "missingindicator_EXT_SOURCE_3": "External score 3 missing"}
@@ -318,7 +321,8 @@ noprot = np.load(ART / "test_xgb_noprot.npy")
 noprot_oof = np.load(ART / "oof_xgb_noprot.npy")
 iso_np = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(noprot_oof, y_tr)
 noprot_cal = iso_np.predict(noprot)
-costs_np = [(5 * confusion(y_tr, iso_np.predict(noprot_oof), t)[2] + confusion(y_tr, iso_np.predict(noprot_oof), t)[1]) for t in grid_t]
+noprot_oof_cal = iso_np.predict(noprot_oof)
+costs_np = [cost(y_tr, noprot_oof_cal, t, 5) for t in grid_t]
 t5_np = float(grid_t[int(np.argmin(costs_np))])
 out["ablation"] = dict(json.load(open(ART / "best_xgb_noprot.json")), threshold=t5_np,
                        full_test_auc=roc_auc_score(y_te, pte["xgb"]))
