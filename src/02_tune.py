@@ -106,7 +106,7 @@ for params in grid():
     print(json.dumps(row), flush=True)
     if best is None or row["auc_mean"] > best[0]["auc_mean"]:
         best = (row, oof)
-    json.dump(results, open(ART / f"cv_{tag}.json", "w"), indent=2)
+    (ART / f"cv_{tag}.json").write_text(json.dumps(results, indent=2))
 
 row, oof = best
 params = dict(row["params"])
@@ -118,5 +118,5 @@ np.save(ART / f"oof_{tag}.npy", oof)
 np.save(ART / f"test_{tag}.npy", p_test)
 joblib.dump(final, ART / f"model_{tag}.joblib", compress=3)
 summary = dict(family=tag, best_params=params, cv=row, test=metrics(te[Y].values, p_test))
-json.dump(summary, open(ART / f"best_{tag}.json", "w"), indent=2)
+(ART / f"best_{tag}.json").write_text(json.dumps(summary, indent=2))
 print("BEST", json.dumps(summary), flush=True)

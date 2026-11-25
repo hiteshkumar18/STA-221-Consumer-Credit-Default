@@ -44,7 +44,7 @@ FAMS = [("ridge", "Ridge LR"), ("lasso", "Lasso LR"), ("enet", "Elastic Net LR")
         ("rf", "Random Forest"), ("xgb", "XGBoost")]
 oof = {f: np.load(ART / f"oof_{f}.npy") for f, _ in FAMS}
 pte = {f: np.load(ART / f"test_{f}.npy") for f, _ in FAMS}
-best = {f: json.load(open(ART / f"best_{f}.json")) for f, _ in FAMS}
+best = {f: json.loads((ART / f"best_{f}.json").read_text()) for f, _ in FAMS}
 out = {}
 
 
@@ -324,7 +324,7 @@ noprot_cal = iso_np.predict(noprot)
 noprot_oof_cal = iso_np.predict(noprot_oof)
 costs_np = [cost(y_tr, noprot_oof_cal, t, 5) for t in grid_t]
 t5_np = float(grid_t[int(np.argmin(costs_np))])
-out["ablation"] = dict(json.load(open(ART / "best_xgb_noprot.json")), threshold=t5_np,
+out["ablation"] = dict(json.loads((ART / "best_xgb_noprot.json").read_text()), threshold=t5_np,
                        full_test_auc=roc_auc_score(y_te, pte["xgb"]))
 
 fair = []
@@ -386,5 +386,9 @@ out["eda"] = dict(
     sex_rates=d.groupby("GRP_SEX").TARGET.mean().round(4).to_dict(),
     sex_share=d.GRP_SEX.value_counts(normalize=True).round(4).to_dict())
 
-json.dump(out, open(ART / "results.json", "w"), indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o))
-print(json.dumps(out, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))[:6000])
+def to_json(o):
+    return o.item() if hasattr(o, "item") else str(o)
+
+
+(ART / "results.json").write_text(json.dumps(out, indent=2, default=to_json))
+print(json.dumps(out, indent=1, default=to_json)[:6000])
