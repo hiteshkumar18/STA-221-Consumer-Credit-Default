@@ -11,7 +11,7 @@ from sklearn.model_selection import StratifiedKFold
 from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import ART, SEED, Y, linear_preprocessor, load, tree_preprocessor
+from features import ART, N_JOBS, SEED, Y, linear_preprocessor, load, tree_preprocessor
 
 ridge = json.loads((ART / "best_ridge.json").read_text())["best_params"]
 xgbp = json.loads((ART / "best_xgb.json").read_text())["best_params"]
@@ -26,7 +26,7 @@ def lr(w):
 
 
 def xgb(w):
-    return XGBClassifier(learning_rate=0.1, tree_method="hist", n_jobs=2, random_state=SEED,
+    return XGBClassifier(learning_rate=0.1, tree_method="hist", n_jobs=N_JOBS, random_state=SEED,
                          scale_pos_weight=pos_w if w else 1.0, **xgbp)
 
 

@@ -14,7 +14,7 @@ from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import ART, SEED, Y, linear_preprocessor, load, tree_preprocessor
+from features import ART, N_JOBS, SEED, Y, linear_preprocessor, load, tree_preprocessor
 
 fam = sys.argv[1]
 protected = "--no-protected" not in sys.argv
@@ -54,12 +54,12 @@ def make(params, df):
                                  max_iter=1000, tol=1e-3)
         pre = linear_preprocessor
     elif fam == "rf":
-        est = RandomForestClassifier(n_estimators=300, max_samples=0.5, n_jobs=2,
+        est = RandomForestClassifier(n_estimators=300, max_samples=0.5, n_jobs=N_JOBS,
                                      random_state=SEED, **params)
         pre = tree_preprocessor
     elif fam == "xgb":
         est = XGBClassifier(n_estimators=params.get("n_estimators", 1500), learning_rate=0.1,
-                            tree_method="hist", n_jobs=2, random_state=SEED,
+                            tree_method="hist", n_jobs=N_JOBS, random_state=SEED,
                             eval_metric="auc", early_stopping_rounds=None if "n_estimators" in params else 50,
                             **{k: v for k, v in params.items() if k != "n_estimators"})
         pre = tree_preprocessor

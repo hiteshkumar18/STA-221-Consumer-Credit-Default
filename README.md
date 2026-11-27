@@ -19,6 +19,8 @@ Run in order:
     python src/03_imbalance.py          # none vs class weights vs SMOTE; no-demographics ablation
     python src/04_evaluate.py           # bootstrap CIs, calibration, thresholds, SHAP, fairness, figures
 
+Random forest and XGBoost use 2 CPU cores by default. To use more, set `N_JOBS`, e.g.
+`N_JOBS=8 python src/02_tune.py xgb`.
 
 Outputs in `artifacts/`: `results.json` (every number on the slides), `cv_*.json` (all CV
 configurations), `best_*.json`, `imbalance_cv.json`, `fairness_table.csv`, `prep_log.json`.
