@@ -8,7 +8,7 @@ Requirements: Python 3.10+ and the packages in `requirements.txt`
 (`pip install -r requirements.txt`). scikit-learn must be 1.8 or newer: the lasso and
 elastic-net models set their penalty with `l1_ratio` only, which older versions ignore.
 
-Run in order:
+Run everything with `./run_all.sh`, or step by step in this order:
 
     python src/01_prepare.py            # clean, bureau roll-up, 80/20 stratified split
     python src/02_tune.py xgb           # 5-fold CV tuning + test predictions, one family per call
@@ -25,6 +25,12 @@ Random forest and XGBoost use 2 CPU cores by default. To use more, set `N_JOBS`,
 Outputs in `artifacts/`: `results.json` (every number on the slides), `cv_*.json` (all CV
 configurations), `best_*.json`, `imbalance_cv.json`, `fairness_table.csv`, `prep_log.json`.
 Figures in `figures/`.
+
+Each step reads files written by the ones before it: `03_imbalance.py` needs `best_ridge.json`
+and `best_xgb.json`, and `04_evaluate.py` needs the out-of-fold and test predictions
+(`oof_*.npy`, `test_*.npy`) and fitted models (`model_*.joblib`) for all five families. Those
+files, and the train/test parquet files, are gitignored, so on a fresh clone the figures and
+`results.json` can only be rebuilt by running the whole pipeline.
 
 Leakage rules: all tuning by stratified 5-fold CV on training data; preprocessing and SMOTE
 fitted inside folds; calibrators and decision thresholds fitted on out-of-fold training
