@@ -1,0 +1,33 @@
+{
+  "raw_rows": 307511,
+  "raw_cols": 122,
+  "raw_default_rate": 0.08072881945686496,
+  "duplicate_ids": 0,
+  "gender_xna_dropped": 4,
+  "days_employed_anomaly_rows": 55374,
+  "days_employed_anomaly_default_rate": 0.05399646043269404,
+  "days_employed_normal_default_rate": 0.08660111925055428,
+  "dropped_mode_medi_cols": 28,
+  "bureau_rows": 1716428,
+  "share_no_bureau_history": 0.1431512128179196,
+  "default_rate_no_bureau": 0.10124943207632894,
+  "clean_rows": 307507,
+  "clean_cols": 121,
+  "missing_share_top": {
+    "COMMONAREA_AVG": 0.699,
+    "NONLIVINGAPARTMENTS_AVG": 0.694,
+    "FONDKAPREMONT_MODE": 0.684,
+    "LIVINGAPARTMENTS_AVG": 0.684,
+    "FLOORSMIN_AVG": 0.678,
+    "YEARS_BUILD_AVG": 0.665,
+    "OWN_CAR_AGE": 0.66,
+    "LANDAREA_AVG": 0.594,
+    "BASEMENTAREA_AVG": 0.585,
+    "EXT_SOURCE_1": 0.564
+  },
+  "n_cols_with_missing": 56,
+  "train_rows": 246005,
+  "test_rows": 61502,
+  "train_default_rate": 0.08073006646206378,
+  "test_default_rate": 0.08072908198107379
+}
