@@ -35,3 +35,16 @@ files, and the train/test parquet files, are gitignored, so on a fresh clone the
 Leakage rules: all tuning by stratified 5-fold CV on training data; preprocessing and SMOTE
 fitted inside folds; calibrators and decision thresholds fitted on out-of-fold training
 predictions; the test set is only scored.
+
+Design notes:
+
+- Linear models drop `FLAG_OWN_CAR`: it duplicates the missing-value indicator for
+  `OWN_CAR_AGE` (car age is missing almost exactly when there is no car). Tree models keep it.
+- The no-demographics ablation (`--no-protected`, `best_xgb_noprot.json`) removes only
+  `CODE_GENDER`, `AGE_YEARS` and `EMPLOYED_TO_AGE` (see `PROTECTED` in `src/features.py`).
+  Education, family status and other possible proxies stay in. The fairness table also
+  reports education groups, but education is not removed in the ablation.
+- In `03_imbalance.py`, XGBoost with SMOTE uses the linear-model preprocessing (log, impute,
+  scale), because SMOTE cannot handle missing values. The XGBoost "none" and "class_weight"
+  rows use the tree preprocessing, so the SMOTE row differs from them in preprocessing as
+  well as in resampling.
