@@ -33,7 +33,8 @@ files, and the train/test parquet files, are gitignored, so on a fresh clone the
 `results.json` can only be rebuilt by running the whole pipeline.
 
 Leakage rules: all tuning by stratified 5-fold CV on training data; preprocessing and SMOTE
-fitted inside folds; calibrators and decision thresholds fitted on out-of-fold training
+fitted inside folds; XGBoost early stopping uses 10% of each fold's training part, never the
+validation fold; calibrators and decision thresholds fitted on out-of-fold training
 predictions; the test set is only scored.
 
 Design notes:

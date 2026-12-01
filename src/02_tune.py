@@ -9,7 +9,7 @@ from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
-from sklearn.model_selection import ParameterSampler, StratifiedKFold
+from sklearn.model_selection import ParameterSampler, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 
@@ -79,10 +79,14 @@ for params in grid():
     for tri, vai in folds:
         pipe = make(params, X.iloc[tri])
         if fam == "xgb":
-            pre = pipe.named_steps["pre"].fit(X.iloc[tri])
-            Xtr, Xva = pre.transform(X.iloc[tri]), pre.transform(X.iloc[vai])
+            # Early stopping gets its own rows, held out from the fold's training part.
+            # Stopping on the validation fold and then scoring that same fold would make the
+            # CV AUC (and the OOF predictions used for calibration) optimistic.
+            fit_i, stop_i = train_test_split(tri, test_size=0.1, stratify=y[tri], random_state=SEED)
+            pre = pipe.named_steps["pre"].fit(X.iloc[fit_i])
+            Xfit, Xstop, Xva = (pre.transform(X.iloc[i]) for i in (fit_i, stop_i, vai))
             m = pipe.named_steps["m"]
-            m.fit(Xtr, y[tri], eval_set=[(Xva, y[vai])], verbose=False)
+            m.fit(Xfit, y[fit_i], eval_set=[(Xstop, y[stop_i])], verbose=False)
             iters.append(m.best_iteration + 1)
             p = m.predict_proba(Xva, iteration_range=(0, m.best_iteration + 1))[:, 1]
         else:
