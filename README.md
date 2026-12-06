@@ -17,7 +17,6 @@ Run in order:
     python src/03_imbalance.py          # none vs class weights vs SMOTE; no-demographics ablation
     python src/04_evaluate.py           # bootstrap CIs, calibration, thresholds, SHAP, fairness, figures
 
-Runtime: about 3 hours on 2 CPU cores (XGBoost and Random Forest tuning dominate).
 
 Outputs in `artifacts/`: `results.json` (every number on the slides), `cv_*.json` (all CV
 configurations), `best_*.json`, `imbalance_cv.json`, `fairness_table.csv`, `prep_log.json`.
