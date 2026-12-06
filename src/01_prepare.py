@@ -1,13 +1,20 @@
+import argparse
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-SEED = 221
+ap = argparse.ArgumentParser(description="Clean data, add bureau features, split train/test.")
+ap.add_argument("--test-size", type=float, default=0.2, help="share of rows held out for testing")
+ap.add_argument("--split-seed", type=int, default=221, help="random seed for the train/test split")
+args = ap.parse_args()
+
+SEED = args.split_seed
 DATA = Path(__file__).resolve().parents[1] / "data"
-OUT = Path(__file__).resolve().parents[1] / "artifacts"
+OUT = Path(os.environ.get("ART_DIR", Path(__file__).resolve().parents[1] / "artifacts"))
 OUT.mkdir(parents=True, exist_ok=True)
 log = {}
 
@@ -102,7 +109,8 @@ log["missing_share_top"] = (app.isna().mean().sort_values(ascending=False)
                             .head(10).round(3).to_dict())
 log["n_cols_with_missing"] = int((app.isna().mean() > 0).sum())
 
-tr, te = train_test_split(app, test_size=0.2, stratify=app.TARGET, random_state=SEED)
+log["test_size"], log["split_seed"] = args.test_size, args.split_seed
+tr, te = train_test_split(app, test_size=args.test_size, stratify=app.TARGET, random_state=SEED)
 log["train_rows"], log["test_rows"] = len(tr), len(te)
 log["train_default_rate"], log["test_default_rate"] = float(tr.TARGET.mean()), float(te.TARGET.mean())
 tr.to_parquet(OUT / "train.parquet", index=False)

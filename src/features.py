@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +8,9 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
-ART = Path(__file__).resolve().parents[1] / "artifacts"
+# Set ART_DIR to write experiment outputs somewhere other than artifacts/,
+# so the submitted results are never overwritten.
+ART = Path(os.environ.get("ART_DIR", Path(__file__).resolve().parents[1] / "artifacts"))
 SEED = 221
 ID, Y = "SK_ID_CURR", "TARGET"
 GRP = ["GRP_SEX", "GRP_AGE", "GRP_EDU"]
