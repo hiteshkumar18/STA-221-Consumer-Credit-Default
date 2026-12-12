@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,8 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 
 ART = Path(__file__).resolve().parents[1] / "artifacts"
 SEED = 221
+# CPU cores for random forest and XGBoost. The published results used 2.
+N_JOBS = int(os.environ.get("N_JOBS", "2"))
 ID, Y = "SK_ID_CURR", "TARGET"
 GRP = ["GRP_SEX", "GRP_AGE", "GRP_EDU"]
 PROTECTED = ["CODE_GENDER", "AGE_YEARS", "EMPLOYED_TO_AGE"]
@@ -39,6 +42,8 @@ def skewed_nonneg(df, num):
 
 
 def linear_preprocessor(df, feats):
+    """Build the linear-model preprocessor. Which columns get log1p is decided from df, so pass
+    only the rows the pipeline will be fitted on (the training part of a fold)."""
     feats = [c for c in feats if c != "FLAG_OWN_CAR"]
     cat, num = split_types(df, feats)
     logc = skewed_nonneg(df, num)

@@ -1,0 +1,11 @@
+# scikit-learn >= 1.8 is required: the lasso and elastic-net models select their penalty
+# through `l1_ratio` alone. On 1.4-1.7, `penalty` defaults to "l2" and `l1_ratio` is ignored,
+# so both models silently become ridge.
+scikit-learn>=1.8
+xgboost>=2.0
+pandas
+pyarrow
+shap
+imbalanced-learn
+matplotlib
+joblib
